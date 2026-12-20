@@ -309,6 +309,4 @@
   #panel-stopwatch .lap-time{gap:8px}
   #panel-settings .shortcuts-always .shortcuts-grid{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){
-  #panel-timer *,#panel-stopwatch *,#panel-settings *{transition:none!important}
-}
+

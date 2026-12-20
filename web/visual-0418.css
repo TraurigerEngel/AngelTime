@@ -27,10 +27,7 @@
 #panel-timer .timer-progress>div {transition:width .25s ease-out;}
 /* No residual badge layout beside the three section headings. */
 .refined-section-head {justify-content:flex-start;}
-@media (prefers-reduced-motion:reduce){
- .at-number-digit,.at-number-separator{animation:none!important;transition:none!important;}
- #panel-timer .timer-progress>div{transition:none!important;}
-}
+
 .reduced-motion .at-number-digit,.reduced-motion .at-number-separator {animation:none!important;transition:none!important;}
 .reduced-motion #panel-timer .timer-progress>div{transition:none!important;}
 

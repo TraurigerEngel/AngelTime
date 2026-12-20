@@ -238,9 +238,7 @@ body,.app-shell,.main { color:var(--ui-text); }
   .top-navigation .nav-item { font-size:11px;gap:5px;padding:0 6px; }
   #panel-timer .actions .btn,#panel-stopwatch .stopwatch-actions .btn { min-width:108px; }
 }
-@media(prefers-reduced-motion:reduce){
-  .top-navigation .nav-item,.btn { transition:none!important; }
-}
+
 .reduced-motion .top-navigation .nav-item,.reduced-motion .btn { transition:none!important; }
 
 /* v0.4.22 — native WebView text-selection polish.

@@ -170,6 +170,4 @@
   #panel-alarm .add-alarm{min-width:0;}
   .alarm-edit-dialog{padding:12px;}
 }
-@media(prefers-reduced-motion:reduce){
-  #panel-alarm .alarm-list .alarm-compact-row{transition:none!important;}
-}
+

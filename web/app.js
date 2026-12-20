@@ -110,10 +110,10 @@ function update(snapshot) {
     renderedAlarms = fingerprint;
     renderAlarms();
   }
+  renderPreferences();
   renderTimer();
   renderExtraTimers();
   renderStopwatch();
-  renderPreferences();
   const alertKey = JSON.stringify(snapshot.alert);
   if (renderedAlert !== alertKey) {
     renderedAlert = alertKey;
@@ -602,8 +602,7 @@ function markPreset() {
 
 function timerProgressMotionAllowed() {
   return activeTab === 'timer' && !document.hidden &&
-    !state?.preferences?.reduced_motion &&
-    !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    !state?.preferences?.reduced_motion;
 }
 
 function stopTimerProgressTicker() {

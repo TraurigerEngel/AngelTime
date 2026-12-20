@@ -17,11 +17,11 @@ function fakeDom(reduce = false) {
   return {documentMock, animations, node:createElement()};
 }
 
-test('digits are updated immediately while the clock animation is decorative', () => {
+test('digits animate with Windows reduced motion when enabled in AngelTime', () => {
   const {documentMock, animations, node} = fakeDom();
   const oldDocument=globalThis.document, oldWindow=globalThis.window;
   globalThis.document=documentMock;
-  globalThis.window={matchMedia:()=>({matches:false})};
+  globalThis.window={matchMedia:()=>({matches:true})};
   try {
     renderSmoothNumber(node, '00:00:10');
     const first = node.children[0].children[0];

@@ -33,9 +33,7 @@
   #panel-settings .settings-v3 .workweek-card,
   #panel-settings .settings-v3 .backup-card {grid-column:1!important;}
 }
-@media(prefers-reduced-motion:reduce) {
-  #panel-settings .backup-buttons .btn {transition:none!important;}
-}
+
 
 #panel-settings .backup-path::selection { background:#bd9853;color:#16130e; }
 

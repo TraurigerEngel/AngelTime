@@ -35,7 +35,7 @@ button:disabled{cursor:not-allowed}
 .shortcuts-grid span{white-space:nowrap}
 kbd{display:inline-block;font:inherit;color:#e5c6f7;border:1px solid #594268;border-radius:5px;background:#2e2141;padding:2px 5px}
 .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 
 /* v0.3 — alarm audio preferences and compact independent timers */
 .timer-layout{height:296px;margin-top:11px}
@@ -516,7 +516,7 @@ body,.app-shell,.main{background:var(--bg)}
 .settings-v3 .shortcuts-details .shortcuts-grid {font-size:11px;line-height:1.5}
 .settings-v3 .setting-description strong,.settings-v3 .setting-audio-field label {font-size:12px}
 .settings-v3 .setting-audio-field input[type=range] {height:17px}
-@media (prefers-reduced-motion:reduce){.delete-dialog,.overlay{animation:none}}
+
 
 /* v0.4.5: custom monochrome-gold melody menu, not WebView2's native popup. */
 .melody-native-select{display:none!important}
@@ -589,7 +589,7 @@ body,.app-shell,.main{background:#0d0d0e}
   .top-navigation .nav-item{gap:5px;padding:0 7px;font-size:12px}
   .top-navigation .nav-item svg{width:16px;height:16px}
 }
-@media(prefers-reduced-motion:reduce){.top-navigation .nav-item{transition:none}}
+
 
 
 /* v0.4.6 — use the full desktop workspace instead of a fixed 1060×690 window.
@@ -1246,9 +1246,7 @@ body{
   .alarm-live-row .alarm-edit-label{font-size:13px}
   .alarm-live-row .schedule-summary{font-size:10.5px}
 }
-@media(prefers-reduced-motion:reduce){
-  .alarm-list .alarm-live-row{transition:none}
-}
+
 
 
 /* v0.4.16 — Final UI Polish. Tighten field focus, soften active outlines, and refine expanded spacing.

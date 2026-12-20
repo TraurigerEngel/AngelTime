@@ -621,14 +621,20 @@ fn timer_start(app: tauri::AppHandle, seconds: u32) -> Result<Snapshot, String> 
     })
 }
 
+// A late pause must not consume an expiry before the worker emits its alarm.
+fn pause_if_pending(timer: &mut TimerData, now: i64) {
+    if !timer.running { return; }
+    let remaining = remaining_timer_ms(timer, now);
+    if remaining == 0 { return; }
+    timer.remaining_ms = remaining;
+    timer.deadline_ms = None;
+    timer.running = false;
+}
+
 #[tauri::command]
 fn timer_pause(app: tauri::AppHandle) -> Result<Snapshot, String> {
     mutate(&app, |data| {
-        if data.timer.running {
-            data.timer.remaining_ms = remaining_timer_ms(&data.timer, now_ms());
-            data.timer.deadline_ms = None;
-            data.timer.running = false;
-        }
+        pause_if_pending(&mut data.timer, now_ms());
         Ok(())
     })
 }
@@ -687,11 +693,7 @@ fn extra_timer_action(app: tauri::AppHandle, id: String, action: String) -> Resu
         let entry = find_extra_mut(data, &id)?;
         match action.as_str() {
             "pause" => {
-                if entry.timer.running {
-                    entry.timer.remaining_ms = remaining_timer_ms(&entry.timer, now_ms());
-                    entry.timer.deadline_ms = None;
-                    entry.timer.running = false;
-                }
+                pause_if_pending(&mut entry.timer, now_ms());
             }
             "resume" => {
                 if !entry.timer.running && entry.timer.remaining_ms > 0 {
@@ -873,6 +875,14 @@ fn dismiss_alert(app: tauri::AppHandle) -> Snapshot {
     result
 }
 
+fn snooze_minute(now: chrono::DateTime<Local>) -> chrono::DateTime<Local> {
+    let target = now + chrono::Duration::minutes(5);
+    let offset = target.second() as i64;
+    let round_up = offset != 0 || target.nanosecond() != 0;
+    target + chrono::Duration::seconds(if round_up { 60 - offset } else { 0 })
+        - chrono::Duration::nanoseconds(target.nanosecond() as i64)
+}
+
 #[tauri::command]
 fn snooze_alert(app: tauri::AppHandle) -> Result<Snapshot, String> {
     let store = app.state::<AppStore>();
@@ -880,8 +890,7 @@ fn snooze_alert(app: tauri::AppHandle) -> Result<Snapshot, String> {
     let Some(alert) = current else { return Err("Нет активного сигнала".into()); };
     if alert.kind != "alarm" { return Err("Только будильник можно отложить".into()); }
     // Round up to the next minute: never ring earlier than five minutes later.
-    let when = (Local::now() + chrono::Duration::minutes(5) + chrono::Duration::seconds(59))
-        .with_second(0).unwrap().with_nanosecond(0).unwrap();
+    let when = snooze_minute(Local::now());
     mutate(&app, |data| {
         if data.alarms.len() >= 32 { return Err("Максимум 32 будильника".into()); }
         data.alarms.push(Alarm {
@@ -1059,6 +1068,7 @@ fn window_needs_updates(app: &tauri::AppHandle) -> bool {
 fn tick(app: &tauri::AppHandle, last_check_ms: Option<i64>) -> (Duration, i64) {
     let store = app.state::<AppStore>();
     let now = Local::now();
+    let visible = window_needs_updates(app);
     let now_millis = now.timestamp_millis();
     let delay;
     let fired;
@@ -1072,7 +1082,6 @@ fn tick(app: &tauri::AppHandle, last_check_ms: Option<i64>) -> (Duration, i64) {
         }
         // In the tray, render no WebView frames and perform fewer backend ticks.
         // Event deadlines remain absolute, so sleeping doesn't accumulate drift.
-        let visible = window_needs_updates(app);
         delay = if visible && data.stopwatch.started_at_ms.is_some() {
             Duration::from_millis(100)
         } else if data.timer.running || data.extra_timers.iter().any(|entry| entry.timer.running) {
@@ -1085,7 +1094,6 @@ fn tick(app: &tauri::AppHandle, last_check_ms: Option<i64>) -> (Duration, i64) {
     }
     for alert in fired { ring(app, alert); }
     // Update visible counters, but don't send snapshots to a hidden WebView.
-    let visible = window_needs_updates(app);
     if visible || changed {
         let _ = app.emit("angel:state", snapshot(&store, now_millis));
     }
@@ -1157,6 +1165,34 @@ pub fn run() {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+
+    #[test]
+    fn snooze_is_never_early_even_at_subsecond_boundary() {
+        let start = Local.with_ymd_and_hms(2026, 12, 19, 23, 58, 0).single().unwrap();
+        for ms in [0, 1, 999, 1000, 59999] {
+            let at = start + chrono::Duration::milliseconds(ms);
+            let due = snooze_minute(at);
+            assert_eq!(due.second(), 0);
+            assert_eq!(due.nanosecond(), 0);
+            assert!((300000..360000).contains(&(due-at).num_milliseconds()));
+        }
+    }
+
+    #[test]
+    fn late_pause_keeps_expiry_for_exactly_one_signal() {
+        let mut data = Persisted::default();
+        let now = Local::now();
+        let ms = now.timestamp_millis();
+        data.timer = TimerData { duration_seconds: 10, remaining_ms: 10000, deadline_ms: Some(ms), running: true };
+        pause_if_pending(&mut data.timer, ms);
+        assert_eq!(collect_due_events(&mut data,&now,None).len(),1);
+        assert!(collect_due_events(&mut data,&now,None).is_empty());
+        data.timer.running = true;
+        data.timer.deadline_ms = Some(ms+1);
+        pause_if_pending(&mut data.timer,ms);
+        assert!(!data.timer.running);
+        assert_eq!(data.timer.remaining_ms,1);
+    }
 
     #[test]
     fn backup_roundtrip_only_contains_alarms_and_preferences() {

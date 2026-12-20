@@ -1,0 +1,44 @@
+name: AngelTime HF1
+on:
+  push:
+    branches: [preview/hf1]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - run: npm ci --no-fund --no-audit --ignore-scripts --include=optional
+      - run: npm run check
+      - run: npm run build -- --no-bundle
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory Preview
+          Copy-Item src-tauri/target/release/angeltime.exe Preview/AngelTime.exe
+          Get-FileHash Preview/AngelTime.exe | Format-List
+          $app = Start-Process ./Preview/AngelTime.exe -PassThru
+          try {
+            Start-Sleep -Seconds 7
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding -or $app.MainWindowHandle -eq 0) { throw 'No responsive native window' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngelTime-HF1-win-x64
+          path: Preview/AngelTime.exe
+          if-no-files-found: error

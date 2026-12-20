@@ -26,8 +26,7 @@ export function splitNumericDisplay(value, fractionDigits = 0) {
 }
 
 function motionAllowed(node) {
-  return !document.body.classList.contains('reduced-motion') &&
-    !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  return !document.body.classList.contains('reduced-motion');
 }
 
 function makeMain(text) {

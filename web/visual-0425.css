@@ -94,9 +94,7 @@
   .alarm-dialog-fields {grid-template-columns:1fr;}
   .alarm-edit-dialog {padding:18px;}
 }
-@media(prefers-reduced-motion:reduce) {
-  #panel-alarm .alarm-list .alarm-compact-row {transition:none;}
-}
+
 
 /* Minimal treatment shared by all four tabs; no changes to feature layout logic. */
 body,.app-shell,.main {background:#0d0d0f!important;}
