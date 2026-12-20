@@ -24,6 +24,7 @@ jobs:
       - run: npm ci --no-fund --no-audit --ignore-scripts --include=optional
       - run: npm run check
       - run: npm run build -- --no-bundle
+      - run: git diff --exit-code -- src-tauri/Cargo.lock
       - shell: pwsh
         run: |
           New-Item -ItemType Directory Preview
