@@ -1,0 +1,88 @@
+name: AngelTime v0.4.29 Stable
+on:
+  push:
+    branches: [release/v0.4.29]
+    paths: ['.github/workflows/release-v0429.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - run: npm ci --no-fund --no-audit --ignore-scripts --include=optional
+      - run: npm run check
+      - run: npm run build -- --no-bundle
+      - run: git diff --exit-code -- src-tauri/Cargo.lock
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory Preview
+          Copy-Item src-tauri/target/release/angeltime.exe Preview/AngelTime.exe
+          Get-FileHash Preview/AngelTime.exe | Format-List
+          $app = Start-Process ./Preview/AngelTime.exe -PassThru
+          try {
+            Start-Sleep -Seconds 7
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding -or $app.MainWindowHandle -eq 0) { throw 'No responsive native window' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+      - name: Verify published files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item Preview/AngelTime.exe out/AngelTime_v0.4.29_Portable.exe
+          Compress-Archive Preview/AngelTime.exe out/AngelTime_v0.4.29_Update.zip
+          git -c core.autocrlf=false archive --format=zip --output=out/AngelTime_v0.4.29_Source.zip HEAD
+          if ($LASTEXITCODE) {throw 'Source archive failed'}
+          Expand-Archive out/AngelTime_v0.4.29_Update.zip checkUpdate
+          Expand-Archive out/AngelTime_v0.4.29_Source.zip checkSource
+          if ((Get-ChildItem checkUpdate -Recurse -Force).Count -ne 1) {throw 'Unexpected update contents'}
+          if ((Get-FileHash checkUpdate/AngelTime.exe).Hash -ne (Get-FileHash out/AngelTime_v0.4.29_Portable.exe).Hash) {throw 'EXE mismatch'}
+          if (Get-ChildItem checkSource -File -Recurse -Force -Include *.log,state.json,*.exe,*.tmp,AngelTime_Backup*.json) {throw 'Unexpected file in sources'}
+          Push-Location checkSource
+          ./VERIFY-PROJECT.ps1
+          npm run check
+          if ($LASTEXITCODE) {throw 'Invalid sources'}
+          Pop-Location
+          Get-ChildItem out/AngelTime* | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name } | Set-Content out/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-v0429
+          path: out/*
+          if-no-files-found: error
+  release:
+    needs: [windows, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-v0429
+          path: out
+      - name: Publish stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum -c SHA256SUMS.txt
+          gh release create v0.4.29 *.zip *.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title 'AngelTime v0.4.29 Stable' --notes-file ../RELEASE_NOTES.md --latest
+          gh release download v0.4.29 -D check
+          cd check
+          sha256sum -c SHA256SUMS.txt
